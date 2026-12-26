@@ -65,6 +65,7 @@ export function canvasMenuItems({hit, title = '', join = null, joint = false, ca
     ...(join ? [join] : []),
     ...(joint ? [row('disconnect-segment', 'cut', 'app.disconnectSegment', '', !canDisconnect), row('segment-values', 'sliders', 'app.exactValues', 'I')] : []),
     row('camera-follow', 'camera', 'app.followWithCamera', '', building),
+    ...(movieclip && single && !building ? [row('movieclip-break', 'cut', 'movieclipUi.breakApartFrame')] : []),
     {label: interfaceText('app.moreFigureActions2'), labelKey: 'app.moreFigureActions2', icon: 'more', submenu: [
       {label: interfaceText('common.paste'), labelKey: 'common.paste'},
       ...pasteKindItems(),

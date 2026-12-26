@@ -126,6 +126,8 @@ import {
   pickCanvasSegment,
   figureIntersectsMarquee,
   invalidatePivotHandleTopology,
+  startRightPan,
+  promoteRightPan,
 } from "./canvas-interactions.mjs";
 import {
   cameraViewport,
@@ -2520,6 +2522,8 @@ overlay.addEventListener(
     beginFigurePointerDrag(hit, p, e);
   }),
 );
+// Registered after the press handler above: a right press it left unused can pan the view.
+overlay.addEventListener("pointerdown", guarded((e) => { if (startRightPan(state, e)) overlay.setPointerCapture(canvasPointerId = e.pointerId); }));
 function beginFigurePointerDrag(hit, p, e, {duplicate = false} = {}) {
   if(hit.g.segments[hit.joint]?.connector)editor._connectorInspector=null;
   const handleEdit = state.handleEditHeld;
@@ -2691,7 +2695,9 @@ const moveCanvasPointer = guarded((e) => {
         : null;
       return;
     }
+    if (drag.kind === "maybe-pan" && !promoteRightPan(state, e)) return;
     if (drag.kind === "pan") {
+      viewport.classList.add("dragging");
       state.view.x = drag.view.x + e.clientX - drag.x;
       state.view.y = drag.view.y + e.clientY - drag.y;
       placeArtboard();
@@ -2903,7 +2909,7 @@ function endDrag(event, {keepPointer = false} = {}) {
   if (!drag) return;
   viewport.classList.remove("dragging");
   if (drag.kind === "pan") continuePan();
-  if (drag.kind === "maybe-bend" && drag.contextMenuOnPress && event) {
+  if (["maybe-bend", "maybe-pan"].includes(drag.kind) && drag.contextMenuOnPress && event) {
     overlay.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true,
       clientX: event.clientX, clientY: event.clientY, button: 2}));
     state.suppressContext = true;
@@ -3768,7 +3774,7 @@ overlay.addEventListener(
     if (state.suppressContext) return;
     // Some platforms emit contextmenu on mouse-down. Wait until we know
     // whether this press is a click or a bend; never open a menu mid-gesture.
-    if (state.drag?.kind === "maybe-bend") {
+    if (["maybe-bend", "maybe-pan"].includes(state.drag?.kind)) {
       state.drag.contextMenuOnPress = true;
       return;
     }
