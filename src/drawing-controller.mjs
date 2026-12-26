@@ -98,15 +98,17 @@ export class DrawingController {
       }
       // The shared viewport owns the entire pan gesture, including moves whose
       // button is -1 and release after Space has already been lifted.
-      if(state.drag?.kind==='pan')return;
+      if(state.drag?.kind==='pan'||state.drag?.kind==='maybe-pan')return;
       if(event.type==='pointerdown'&&(event.button===1||state.space||this.tool==='pan')){this.finish();return;}
       if(!this.gesture&&(this.tool==='pan'||state.space||event.button===1||event.buttons&4))return;
-      // Right-click opens the pop-up palette for painting tools, as in Krita.
-      if(event.type==='pointerdown'&&event.button===2&&!this.gesture&&PAINT_TOOLS.includes(this.tool)){event.stopImmediatePropagation();event.preventDefault();this.openPalette(event.clientX,event.clientY);return;}
+      // A right press goes on to the viewport: dragging pans, and a click opens the palette (contextmenu below).
+      if(event.type==='pointerdown'&&event.button===2&&!this.gesture)return;
       if(event.type==='pointerdown'&&(event.button!==0&&event.button!==5||state.playing))return;
       event.stopImmediatePropagation();event.preventDefault();this.run(()=>handler(event));
     },{...opts,capture:true});
-    overlay.addEventListener('contextmenu',event=>{if(this.active&&PAINT_TOOLS.includes(this.tool)){event.preventDefault();event.stopImmediatePropagation();}},{...opts,capture:true});
+    overlay.addEventListener('contextmenu',event=>{if(this.active&&PAINT_TOOLS.includes(this.tool)){event.preventDefault();event.stopImmediatePropagation();
+      // Right-click opens the pop-up palette for painting tools, as in Krita.
+      if(state.drag?.kind==='maybe-pan')state.drag.contextMenuOnPress=true;else if(!state.suppressContext&&!this.gesture)this.openPalette(event.clientX,event.clientY);}},{...opts,capture:true});
     document.addEventListener('pointerdown',event=>{if(this.palette&&!this.palette.hidden&&!this.palette.contains(event.target)&&event.button!==2)this.closePalette();},{...opts,capture:true});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&this.palette&&!this.palette.hidden){event.stopImmediatePropagation();event.preventDefault();this.closePalette();}},{...opts,capture:true});
     // Leaving the window ends the gesture but keeps its ink.

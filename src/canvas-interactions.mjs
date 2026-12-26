@@ -491,3 +491,19 @@ export function figureIntersectsMarquee(figure, rect, {mode = 'bounds', project,
   return Math.max(a.x, b.x, c.x, d.x) >= rect.left && Math.min(a.x, b.x, c.x, d.x) <= rect.right &&
     Math.max(a.y, b.y, c.y, d.y) >= rect.top && Math.min(a.y, b.y, c.y, d.y) <= rect.bottom;
 }
+
+/** A right press that did nothing else may become a pan of the view. Until the pointer travels it is
+ * still a click, so the right-click menu opens on release. */
+export function startRightPan(state, event) {
+  if (event.button !== 2 || !event.isPrimary || event.shiftKey || state.drag) return false;
+  state.drag = {kind: 'maybe-pan', x: event.clientX, y: event.clientY, view: {...state.view}};
+  return true;
+}
+
+/** Turns a waiting right press into a pan once it travels; false while it is still a click. */
+export function promoteRightPan(state, event, travel = 4) {
+  if (Math.hypot(event.clientX - state.drag.x, event.clientY - state.drag.y) < travel) return false;
+  state.drag.kind = 'pan';
+  state.suppressContext = true;
+  return true;
+}
